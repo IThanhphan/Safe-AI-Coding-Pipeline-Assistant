@@ -1,0 +1,32 @@
+[
+  {
+    "name": "below_1m",
+    "order_value": 999999,
+    "date": "2026-02-01"
+  },
+  {
+    "name": "at_1m",
+    "order_value": 1000000,
+    "date": "2026-02-01"
+  },
+  {
+    "name": "at_5m",
+    "order_value": 5000000,
+    "date": "2026-02-01"
+  },
+  {
+    "name": "at_10m",
+    "order_value": 10000000,
+    "date": "2026-02-01"
+  },
+  {
+    "name": "holiday",
+    "order_value": 1000000,
+    "date": "2026-01-01"
+  },
+  {
+    "name": "negative",
+    "order_value": -1,
+    "date": "2026-01-01"
+  }
+]
