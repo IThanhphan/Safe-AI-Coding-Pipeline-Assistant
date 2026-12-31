@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://safe-ai-coding-assistant.local/schemas/response_schema.json",
+  "title": "SAFE AI Coding Assistant Response",
+  "description": "Standardized JSON response format for Generate, Debug, and Review coding tasks.",
+  "type": "object",
+  "properties": {
+    "task": {
+      "type": "string",
+      "enum": ["generate", "debug", "review"],
+      "description": "The type of coding task performed by the AI model."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 500,
+      "description": "A concise explanation of the result."
+    },
+    "code": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 20000,
+      "description": "The generated, corrected, or reviewed code. For review tasks, this may contain the corrected code or an empty string if no code changes are necessary."
+    },
+    "issues": {
+      "type": "array",
+      "description": "List of issues identified during debugging or code review.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": ["critical", "high", "medium", "low", "info"]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "security",
+              "bug",
+              "performance",
+              "maintainability",
+              "readability",
+              "best_practice",
+              "other"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "suggestion": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        },
+        "required": ["severity", "category", "description", "suggestion"],
+        "additionalProperties": false
+      }
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["low", "medium", "high"],
+      "description": "The model's confidence level in its response."
+    }
+  },
+  "required": ["task", "summary", "code", "issues", "confidence"],
+  "additionalProperties": false
+}

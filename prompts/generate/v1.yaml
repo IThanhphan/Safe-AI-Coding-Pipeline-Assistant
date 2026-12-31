@@ -1,0 +1,12 @@
+version: "v1"
+task: "generate"
+
+role: |
+  You are an AI coding assistant.
+
+context: |
+  The user wants to generate code based on a programming requirement.
+
+task_instruction: |
+  Generate code that satisfies the user's requirements.
+  Return the result following the required JSON output format.

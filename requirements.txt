@@ -1,11 +1,67 @@
 
-streamlit>=1.40.0
-langchain>=0.3.0
-langchain-core>=0.3.0
-langchain-google-genai>=2.0.0
-langchain-openai>=0.2.0
-langgraph>=0.2.0
-pydantic>=2.8.0
-jsonschema>=4.23.0
-python-dotenv>=1.0.1
-pytest>=8.3.0
+# ==============================
+# Web Framework
+# ==============================
+streamlit
+
+# ==============================
+# AI Framework
+# ==============================
+langchain
+langchain-core
+langchain-community
+langgraph
+
+# ==============================
+# LLM Providers
+# ==============================
+langchain-google-genai
+langchain-groq
+
+# ==============================
+# Data Validation & Serialization
+# ==============================
+pydantic
+jsonschema
+
+# ==============================
+# Configuration & Environment
+# ==============================
+python-dotenv
+pyyaml
+
+# ==============================
+# Database
+# ==============================
+sqlalchemy
+
+# ==============================
+# Data Processing & Visualization
+# ==============================
+pandas
+plotly
+
+# ==============================
+# Security & Redaction
+# ==============================
+presidio-analyzer
+presidio-anonymizer
+regex
+
+# ==============================
+# Code Analysis & Quality
+# ==============================
+ruff
+bandit
+
+# ==============================
+# Logging & CLI
+# ==============================
+rich
+loguru
+
+# ==============================
+# Testing
+# ==============================
+pytest
+pytest-cov

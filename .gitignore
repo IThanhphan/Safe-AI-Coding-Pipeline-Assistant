@@ -1,12 +1,38 @@
-
 .env
 .venv/
 venv/
 __pycache__/
 .pytest_cache/
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Reports
+reports/
+
+# IDE
+.vscode/
+.idea/
+
+# Streamlit
+.streamlit/secrets.toml
 .streamlit/
 *.py[cod]
 logs/*
 !logs/.gitkeep
 reports/*
 !reports/.gitkeep
+
+step.txt
+codeStructure.txt

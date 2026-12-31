@@ -1,92 +1,201 @@
 
-import json
-import os
-import re
+import time
 from typing import Any
 
-def _extract_json(text: str) -> dict[str, Any]:
-    cleaned = text.strip()
-    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(r"\s*```$", "", cleaned)
+from config.model_config import (
+    get_gemini_config,
+    get_groq_config,
+)
+
+from src.graph.state import (
+    ModelProvider,
+    ModelResult,
+    PipelineState,
+)
+
+from src.runner.gemini import run_gemini
+from src.runner.groq import run_groq
+
+
+# ==========================================
+# MODEL CONFIGURATION
+# ==========================================
+
+SUPPORTED_MODELS: tuple[ModelProvider, ...] = (
+    "gemini",
+    "groq",
+)
+
+
+# ==========================================
+# MODEL HELPERS
+# ==========================================
+
+def _get_model_name(provider: ModelProvider) -> str:
+    """
+    Return the configured model name for a provider.
+    """
+    if provider == "gemini":
+        return get_gemini_config().model_name
+
+    if provider == "groq":
+        return get_groq_config().model_name
+
+    raise ValueError(f"Unsupported model provider: {provider}")
+
+
+def _execute_model(
+    provider: ModelProvider,
+    prompt: str,
+) -> ModelResult:
+    """
+    Execute a single model and collect its result.
+
+    Model execution errors are captured in ModelResult
+    instead of stopping the entire orchestration process.
+    """
+    model_name = _get_model_name(provider)
+    start_time = time.perf_counter()
+
     try:
-        value = json.loads(cleaned)
-        if isinstance(value, dict):
-            return value
-    except json.JSONDecodeError:
-        pass
-    start, end = cleaned.find("{"), cleaned.rfind("}")
-    if start >= 0 and end > start:
-        value = json.loads(cleaned[start:end + 1])
-        if isinstance(value, dict):
-            return value
-    raise ValueError("Model response does not contain a valid JSON object.")
+        if provider == "gemini":
+            raw_response = run_gemini(prompt)
 
-def _mock_response(task_type: str, request_text: str) -> str:
-    payload = {
-        "task_type": task_type,
-        "summary": "Mock response: pipeline wiring is working.",
-        "analysis": "This is deterministic mock output. Configure API keys and disable mock mode for real model inference.",
-        "findings": [],
-        "suggestions": ["Configure a live model provider to obtain a real analysis."],
-        "code": "" if task_type != "generate" else "# Mock generated code",
-        "decision": "FIX",
+        elif provider == "groq":
+            raw_response = run_groq(prompt)
+
+        else:
+            raise ValueError(
+                f"Unsupported model provider: {provider}"
+            )
+
+        execution_time = time.perf_counter() - start_time
+
+        return {
+            "provider": provider,
+            "model_name": model_name,
+            "raw_response": raw_response,
+            "execution_time": round(execution_time, 3),
+        }
+
+    except Exception as exc:
+        execution_time = time.perf_counter() - start_time
+
+        return {
+            "provider": provider,
+            "model_name": model_name,
+            "execution_time": round(execution_time, 3),
+            "error": str(exc),
+        }
+
+
+# ==========================================
+# MODEL VALIDATION
+# ==========================================
+
+def _validate_selected_models(
+    selected_models: list[str],
+) -> list[ModelProvider]:
+    """
+    Validate and normalize the selected model providers.
+    """
+    if not isinstance(selected_models, list) or not selected_models:
+        raise ValueError(
+            "At least one model must be selected."
+        )
+
+    validated_models: list[ModelProvider] = []
+
+    for provider in selected_models:
+        if provider not in SUPPORTED_MODELS:
+            raise ValueError(
+                f"Unsupported model provider: {provider}"
+            )
+
+        if provider in validated_models:
+            continue
+
+        validated_models.append(provider)
+
+    return validated_models
+
+
+# ==========================================
+# MAIN MODEL RUNNER
+# ==========================================
+
+def run_selected_models(
+    state: PipelineState,
+) -> dict[str, Any]:
+    """
+    Execute the selected LLM providers using the final prompt.
+
+    Responsibilities:
+        - Read the final prompt from PipelineState.
+        - Read and validate the selected model providers.
+        - Execute each selected model.
+        - Measure individual model execution times.
+        - Capture model execution errors independently.
+        - Return model results as a partial State update.
+
+    This function does not:
+        - Build or modify prompts.
+        - Validate the model's JSON response.
+        - Compare model response quality.
+        - Perform QA/QC.
+        - Make the final Accept/Fix/Reject decision.
+
+    Args:
+        state: Current pipeline state.
+
+    Returns:
+        Partial PipelineState containing model_results.
+
+    Raises:
+        ValueError: If the prompt or selected models are invalid.
+    """
+    # --------------------------------------
+    # 1. VALIDATE FINAL PROMPT
+    # --------------------------------------
+
+    prompt = state.get("final_prompt")
+
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError(
+            "Final prompt is missing or empty."
+        )
+
+    # --------------------------------------
+    # 2. VALIDATE SELECTED MODELS
+    # --------------------------------------
+
+    selected_models = state.get("selected_models")
+
+    if selected_models is None:
+        raise ValueError(
+            "Selected models are not configured in PipelineState."
+        )
+
+    providers = _validate_selected_models(selected_models)
+
+    # --------------------------------------
+    # 3. EXECUTE SELECTED MODELS
+    # --------------------------------------
+
+    model_results: list[ModelResult] = []
+
+    for provider in providers:
+        result = _execute_model(
+            provider=provider,
+            prompt=prompt,
+        )
+
+        model_results.append(result)
+
+    # --------------------------------------
+    # 4. RETURN PARTIAL STATE UPDATE
+    # --------------------------------------
+
+    return {
+        "model_results": model_results,
     }
-    return json.dumps(payload, ensure_ascii=False)
-
-def run_models(prompt: str, task_type: str, request_text: str, mock_mode: bool = False) -> list[dict[str, Any]]:
-    if mock_mode:
-        return [{
-            "provider": "mock",
-            "model": "mock-model",
-            "raw_output": _mock_response(task_type, request_text),
-            "parsed": _extract_json(_mock_response(task_type, request_text)),
-            "error": None,
-        }]
-
-    results = []
-    google_key = os.getenv("GOOGLE_API_KEY")
-    openai_key = os.getenv("OPENAI_API_KEY")
-
-    if google_key:
-        try:
-            from langchain_google_genai import ChatGoogleGenerativeAI
-            llm = ChatGoogleGenerativeAI(
-                model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-                google_api_key=google_key,
-                temperature=0,
-            )
-            response = llm.invoke(prompt)
-            raw = response.content if isinstance(response.content, str) else str(response.content)
-            results.append({
-                "provider": "google",
-                "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-                "raw_output": raw,
-                "parsed": _extract_json(raw),
-                "error": None,
-            })
-        except Exception as exc:
-            results.append({"provider": "google", "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"), "raw_output": "", "parsed": None, "error": str(exc)})
-
-    if openai_key:
-        try:
-            from langchain_openai import ChatOpenAI
-            llm = ChatOpenAI(
-                model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-                api_key=openai_key,
-                temperature=0,
-            )
-            response = llm.invoke(prompt)
-            raw = response.content if isinstance(response.content, str) else str(response.content)
-            results.append({
-                "provider": "openai",
-                "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-                "raw_output": raw,
-                "parsed": _extract_json(raw),
-                "error": None,
-            })
-        except Exception as exc:
-            results.append({"provider": "openai", "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"), "raw_output": "", "parsed": None, "error": str(exc)})
-
-    if not results:
-        raise RuntimeError("No model credentials found. Add GOOGLE_API_KEY or OPENAI_API_KEY, or enable mock mode.")
-    return results

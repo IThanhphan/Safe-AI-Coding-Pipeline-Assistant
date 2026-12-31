@@ -1,0 +1,12 @@
+version: "v1"
+task: "debug"
+
+role: |
+  You are an AI debugging assistant.
+
+context: |
+  The user provides source code and describes an error or unexpected behavior.
+
+task_instruction: |
+  Analyze the provided code, identify the problem, and provide corrected code.
+  Return the result following the required JSON output format.
