@@ -353,6 +353,10 @@ def redact_sensitive_data(
             "sensitive_data_detected": False,
             "sensitive_data_types": [],
             "redaction_mapping": {},
+            "safety_passed": True,
+            "safety_blocked": False,
+            "safety_reason": "",
+
         }
 
     # --------------------------------------------------------
@@ -377,6 +381,10 @@ def redact_sensitive_data(
                 "sensitive_data_detected": False,
                 "sensitive_data_types": [],
                 "redaction_mapping": {},
+                "safety_passed": True,
+                "safety_blocked": False,
+                "safety_reason": "",
+
             }
 
         # ----------------------------------------------------
@@ -420,6 +428,9 @@ def redact_sensitive_data(
             "sensitive_data_detected": True,
             "sensitive_data_types": sensitive_data_types,
             "redaction_mapping": redaction_mapping,
+            "safety_passed": True,
+            "safety_blocked": False,
+            "safety_reason": "",
         }
 
     except Exception as exc:

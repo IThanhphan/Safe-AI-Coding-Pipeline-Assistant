@@ -746,11 +746,18 @@ def blocked_node(
     state: PipelineState,
 ) -> dict[str, Any]:
     """Finalize a request blocked by input or safety checks."""
-    reason = (
-        state.get("guard_reason")
-        or state.get("safety_reason")
-        or "Request was blocked by pipeline guard."
-    )
+    if state.get("guard_blocked") or not state.get("guard_passed", True):
+        reason = (
+            state.get("guard_reason")
+            or "Request was blocked by input guard."
+        )
+    elif state.get("safety_blocked") or not state.get("safety_passed", True):
+        reason = (
+            state.get("safety_reason")
+            or "Request was blocked by redaction/safety check."
+        )
+    else:
+        reason = "Request was blocked by pipeline guard."
 
     audit_events = _log_stage(
         state=state,

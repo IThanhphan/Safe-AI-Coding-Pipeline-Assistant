@@ -8,6 +8,7 @@ from src.prompt.loader import (
     PROJECT_ROOT,
     load_prompt_template,
 )
+from src.validator.schemas import load_response_schema
 
 
 # ============================================================
@@ -87,64 +88,65 @@ def _get_programming_language(
 # SCHEMA LOADING
 # ============================================================
 
-def _load_response_schema(
-    schema_path: Path,
-) -> dict[str, Any]:
-    """
-    Load the unified JSON Schema used by the pipeline.
+# def _load_response_schema(
+#     schema_path: Path,
+# ) -> dict[str, Any]:
+#     """
+#     Load the unified JSON Schema used by the pipeline.
 
-    Raises:
-        FileNotFoundError: If the schema file does not exist.
-        ValueError: If the schema is invalid or not a JSON object.
-        json.JSONDecodeError: If the JSON content cannot be parsed.
-    """
+#     Raises:
+#         FileNotFoundError: If the schema file does not exist.
+#         ValueError: If the schema is invalid or not a JSON object.
+#         json.JSONDecodeError: If the JSON content cannot be parsed.
+#     """
 
-    if not schema_path.is_file():
-        raise FileNotFoundError(
-            f"Response schema not found: {schema_path}"
-        )
+#     if not schema_path.is_file():
+#         raise FileNotFoundError(
+#             f"Response schema not found: {schema_path}"
+#         )
 
-    with schema_path.open(
-        "r",
-        encoding="utf-8",
-    ) as file:
-        schema = json.load(file)
+#     with schema_path.open(
+#         "r",
+#         encoding="utf-8",
+#     ) as file:
+#         schema = json.load(file)
 
-    if not isinstance(schema, dict):
-        raise ValueError(
-            "Response schema must be a JSON object."
-        )
+#     if not isinstance(schema, dict):
+#         raise ValueError(
+#             "Response schema must be a JSON object."
+#         )
 
-    required_fields = {
-        "task",
-        "summary",
-        "code",
-        "confidence",
-    }
+#     required_fields = {
+#         "task",
+#         "summary",
+#         "code",
+#         "issues",
+#         "confidence",
+#     }
 
-    schema_properties = schema.get("properties")
+#     schema_properties = schema.get("properties")
 
-    if not isinstance(schema_properties, dict):
-        raise ValueError(
-            "Response schema must define a properties object."
-        )
+#     if not isinstance(schema_properties, dict):
+#         raise ValueError(
+#             "Response schema must define a properties object."
+#         )
 
-    if not required_fields.issubset(schema_properties):
-        raise ValueError(
-            "Response schema is missing required properties."
-        )
+#     if not required_fields.issubset(schema_properties):
+#         raise ValueError(
+#             "Response schema is missing required properties."
+#         )
 
-    if set(schema.get("required", [])) != required_fields:
-        raise ValueError(
-            "Response schema must require task, summary, code, and confidence."
-        )
+#     if set(schema.get("required", [])) != required_fields:
+#         raise ValueError(
+#             "Response schema must require task, summary, code, issues, and confidence."
+#         )
 
-    if schema.get("additionalProperties") is not False:
-        raise ValueError(
-            "Response schema must disable additional properties."
-        )
+#     if schema.get("additionalProperties") is not False:
+#         raise ValueError(
+#             "Response schema must disable additional properties."
+#         )
 
-    return schema
+#     return schema
 
 
 # ============================================================
@@ -299,7 +301,7 @@ def build_prompt(
         else DEFAULT_SCHEMA_PATH
     )
 
-    schema = _load_response_schema(
+    schema = load_response_schema(
         current_schema_path
     )
 

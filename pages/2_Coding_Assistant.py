@@ -208,22 +208,28 @@ if result:
 
     qa_result = result.get("qa_result") or {}
 
+    def format_qa_metric(value):
+        if value is None:
+            return "N/A"
+        return "PASS" if value else "FAIL"
+
     qa_col1, qa_col2, qa_col3 = st.columns(3)
 
     qa_col1.metric(
         "Syntax",
-        "PASS" if qa_result.get("syntax_passed") else "FAIL",
+        format_qa_metric(qa_result.get("syntax_passed")),
     )
 
     qa_col2.metric(
         "Security",
-        "PASS" if qa_result.get("security_passed") else "FAIL",
+        format_qa_metric(qa_result.get("security_passed")),
     )
 
     qa_col3.metric(
         "Quality",
-        "PASS" if qa_result.get("quality_passed") else "FAIL",
+        format_qa_metric(qa_result.get("quality_passed")),
     )
+
 
     issues = result.get(
         "final_issues",
