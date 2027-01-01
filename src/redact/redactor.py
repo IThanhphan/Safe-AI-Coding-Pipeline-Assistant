@@ -7,6 +7,7 @@ from presidio_analyzer import (
     Pattern,
     PatternRecognizer,
 )
+from presidio_analyzer.nlp_engine import NlpEngineProvider
 from presidio_anonymizer import AnonymizerEngine
 from presidio_anonymizer.entities import OperatorConfig
 
@@ -134,11 +135,18 @@ def _get_analyzer_engine() -> AnalyzerEngine:
     """
     Initialize and cache Presidio AnalyzerEngine.
 
-    Registers additional recognizers for Vietnamese phone
-    numbers and common API credentials.
+    Uses en_core_web_sm to reduce memory footprint and
+    avoid permission/OOM errors on Streamlit Cloud.
     """
+    configuration = {
+        "nlp_engine_name": "spacy",
+        "models": [{"lang_code": "en", "model_name": "en_core_web_sm"}],
+    }
 
-    analyzer = AnalyzerEngine()
+    provider = NlpEngineProvider(nlp_configuration=configuration)
+    nlp_engine = provider.create_engine()
+
+    analyzer = AnalyzerEngine(nlp_engine=nlp_engine)
 
     analyzer.registry.add_recognizer(
         _create_vietnamese_phone_recognizer()
